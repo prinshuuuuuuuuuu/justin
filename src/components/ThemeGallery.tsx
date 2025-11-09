@@ -1,6 +1,13 @@
-import React, { useState } from 'react';
-import { Theme, Photo } from '../types';
-import { ArrowLeft, Plus, X, Image as ImageIcon, Trash2 ,Eye} from 'lucide-react';
+import React, { useState } from "react";
+import { Theme, Photo } from "../types";
+import {
+  ArrowLeft,
+  Plus,
+  X,
+  Image as ImageIcon,
+  Trash2,
+  Eye,
+} from "lucide-react";
 
 interface ThemeGalleryProps {
   theme: Theme;
@@ -10,17 +17,24 @@ interface ThemeGalleryProps {
   isAdmin: boolean;
 }
 
-const ThemeGallery: React.FC<ThemeGalleryProps> = ({ theme, onBack, onAddPhoto, onDeletePhoto, isAdmin }) => {
+const ThemeGallery: React.FC<ThemeGalleryProps> = ({
+  theme,
+  onBack,
+  onAddPhoto,
+  onDeletePhoto,
+  isAdmin,
+}) => {
   const [selectedPhoto, setSelectedPhoto] = useState<Photo | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
-  const [newPhotoUrl, setNewPhotoUrl] = useState('');
+  const [newPhotoUrl, setNewPhotoUrl] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [uploadMethod, setUploadMethod] = useState<'url' | 'file'>('url');
+  const [uploadMethod, setUploadMethod] = useState<"url" | "file">("url");
   const [filePreview, setFilePreview] = useState<string | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
 
   const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (file && file.type.startsWith('image/')) {
+    if (file && file.type.startsWith("image/")) {
       setSelectedFile(file);
       const reader = new FileReader();
       reader.onload = (e) => {
@@ -30,29 +44,70 @@ const ThemeGallery: React.FC<ThemeGalleryProps> = ({ theme, onBack, onAddPhoto, 
     }
   };
 
+  const MAX_FILE_SIZE_BYTES = 2 * 1024 * 1024; // 2 MB
+
   const handleAddPhoto = () => {
-    if (uploadMethod === 'url' && newPhotoUrl.trim()) {
-      onAddPhoto(theme.id, newPhotoUrl.trim(), 'Uploaded photo');
-      setNewPhotoUrl('');
-      setShowAddModal(false);
-    } else if (uploadMethod === 'file' && selectedFile) {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const dataUrl = e.target?.result as string;
-        onAddPhoto(theme.id, dataUrl, 'Uploaded photo');
-        setSelectedFile(null);
-        setFilePreview(null);
-        setShowAddModal(false);
-      };
-      reader.readAsDataURL(selectedFile);
-    }
+    (async () => {
+      if (uploadMethod === "url" && newPhotoUrl.trim()) {
+        setIsUploading(true);
+        try {
+          // validate URL by loading image
+          await new Promise<void>((resolve, reject) => {
+            const img = new Image();
+            img.onload = () => resolve();
+            img.onerror = () =>
+              reject(
+                new Error(
+                  "Failed to load image from URL. Use a direct image link or upload the file."
+                )
+              );
+            img.src = newPhotoUrl.trim();
+          });
+
+          await onAddPhoto(theme.id, newPhotoUrl.trim(), "Uploaded photo");
+          setNewPhotoUrl("");
+          setShowAddModal(false);
+        } catch (err: unknown) {
+          console.error("Add photo (url) failed:", err);
+          const msg =
+            err && typeof err === "object" && "message" in err
+              ? (err as { message?: string }).message
+              : "Failed to add photo.";
+          window.alert(msg || "Failed to add photo.");
+        } finally {
+          setIsUploading(false);
+        }
+      } else if (uploadMethod === "file" && selectedFile) {
+        if (selectedFile.size > MAX_FILE_SIZE_BYTES) {
+          window.alert("Selected image is too large. Max size is 2 MB.");
+          return;
+        }
+        setIsUploading(true);
+        const reader = new FileReader();
+        reader.onload = async (e) => {
+          try {
+            const dataUrl = e.target?.result as string;
+            await onAddPhoto(theme.id, dataUrl, "Uploaded photo");
+            setSelectedFile(null);
+            setFilePreview(null);
+            setShowAddModal(false);
+          } catch (err) {
+            console.error("Add photo (file) failed:", err);
+            window.alert("Failed to add photo. Please try again.");
+          } finally {
+            setIsUploading(false);
+          }
+        };
+        reader.readAsDataURL(selectedFile);
+      }
+    })();
   };
 
   const resetForm = () => {
-    setNewPhotoUrl('');
+    setNewPhotoUrl("");
     setSelectedFile(null);
     setFilePreview(null);
-    setUploadMethod('url');
+    setUploadMethod("url");
   };
 
   return (
@@ -69,8 +124,13 @@ const ThemeGallery: React.FC<ThemeGalleryProps> = ({ theme, onBack, onAddPhoto, 
                 <ArrowLeft className="h-5 w-5 sm:h-6 sm:w-6 text-gray-600" />
               </button>
               <div>
-                <h1 className="text-lg sm:text-xl md:text-2xl font-bold text-gray-900 line-clamp-1">{theme.name}</h1>
-                <p className="text-gray-500 mt-1 text-sm sm:text-base">{theme.photos.length} {theme.photos.length === 1 ? 'photo' : 'photos'}</p>
+                <h1 className="text-lg sm:text-xl md:text-2xl font-bold text-gray-900 line-clamp-1">
+                  {theme.name}
+                </h1>
+                <p className="text-gray-500 mt-1 text-sm sm:text-base">
+                  {theme.photos.length}{" "}
+                  {theme.photos.length === 1 ? "photo" : "photos"}
+                </p>
               </div>
             </div>
             {isAdmin && (
@@ -94,7 +154,6 @@ const ThemeGallery: React.FC<ThemeGalleryProps> = ({ theme, onBack, onAddPhoto, 
             <div className="bg-gray-100 rounded-full w-16 h-16 flex items-center justify-center mx-auto mb-4">
               <ImageIcon className="h-8 w-8 text-gray-400" />
             </div>
-          
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 sm:gap-8">
@@ -113,13 +172,15 @@ const ThemeGallery: React.FC<ThemeGalleryProps> = ({ theme, onBack, onAddPhoto, 
                     loading="lazy"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                  
+
                   {/* Delete Button - Only for Admin */}
                   {isAdmin && (
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
-                        const confirmed = window.confirm('Are you sure you want to delete this photo? This action cannot be undone.');
+                        const confirmed = window.confirm(
+                          "Are you sure you want to delete this photo? This action cannot be undone."
+                        );
                         if (confirmed) {
                           onDeletePhoto(theme.id, photo.id);
                         }
@@ -130,17 +191,14 @@ const ThemeGallery: React.FC<ThemeGalleryProps> = ({ theme, onBack, onAddPhoto, 
                       <Trash2 className="h-4 w-4 sm:h-4 sm:w-4" />
                     </button>
                   )}
-                  
+
                   {/* View Icon - visible on all devices */}
                   <div className="absolute inset-0 flex items-center justify-center opacity-100 transition-opacity duration-300 pointer-events-none">
                     <div className="bg-white/90 backdrop-blur-sm rounded-full p-3 sm:p-3.5 md:p-4 shadow-lg w-11 h-11 sm:w-12 sm:h-12 md:w-14 md:h-14 flex items-center justify-center">
                       <Eye className="h-5 w-5 sm:h-6 sm:w-6 md:h-7 md:w-7 text-gray-800" />
                     </div>
                   </div>
-                  
                 </div>
-                
-                
               </div>
             ))}
           </div>
@@ -171,7 +229,9 @@ const ThemeGallery: React.FC<ThemeGalleryProps> = ({ theme, onBack, onAddPhoto, 
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4">
           <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-4 sm:p-6 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-6">
-              <h3 className="text-base sm:text-lg font-semibold text-gray-900">Add New Photo</h3>
+              <h3 className="text-base sm:text-lg font-semibold text-gray-900">
+                Add New Photo
+              </h3>
               <button
                 onClick={() => {
                   setShowAddModal(false);
@@ -191,21 +251,21 @@ const ThemeGallery: React.FC<ThemeGalleryProps> = ({ theme, onBack, onAddPhoto, 
                 </label>
                 <div className="flex space-x-4">
                   <button
-                    onClick={() => setUploadMethod('url')}
+                    onClick={() => setUploadMethod("url")}
                     className={`flex-1 px-4 py-2 rounded-lg text-sm font-medium transition-colors duration-200 ${
-                      uploadMethod === 'url'
-                        ? 'bg-blue-600 text-white'
-                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                      uploadMethod === "url"
+                        ? "bg-blue-600 text-white"
+                        : "bg-gray-100 text-gray-700 hover:bg-gray-200"
                     }`}
                   >
                     From URL
                   </button>
                   <button
-                    onClick={() => setUploadMethod('file')}
+                    onClick={() => setUploadMethod("file")}
                     className={`flex-1 px-4 py-2 rounded-lg text-sm font-medium transition-colors duration-200 ${
-                      uploadMethod === 'file'
-                        ? 'bg-blue-600 text-white'
-                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                      uploadMethod === "file"
+                        ? "bg-blue-600 text-white"
+                        : "bg-gray-100 text-gray-700 hover:bg-gray-200"
                     }`}
                   >
                     Upload File
@@ -214,7 +274,7 @@ const ThemeGallery: React.FC<ThemeGalleryProps> = ({ theme, onBack, onAddPhoto, 
               </div>
 
               {/* URL Input */}
-              {uploadMethod === 'url' && (
+              {uploadMethod === "url" && (
                 <div>
                   <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-2">
                     Photo URL
@@ -230,7 +290,7 @@ const ThemeGallery: React.FC<ThemeGalleryProps> = ({ theme, onBack, onAddPhoto, 
               )}
 
               {/* File Upload */}
-              {uploadMethod === 'file' && (
+              {uploadMethod === "file" && (
                 <div>
                   <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-2">
                     Select Image File
@@ -241,7 +301,7 @@ const ThemeGallery: React.FC<ThemeGalleryProps> = ({ theme, onBack, onAddPhoto, 
                     onChange={handleFileSelect}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm sm:text-base file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
                   />
-                  
+
                   {/* File Preview */}
                   {filePreview && (
                     <div className="mt-3">
@@ -271,16 +331,26 @@ const ThemeGallery: React.FC<ThemeGalleryProps> = ({ theme, onBack, onAddPhoto, 
                 <button
                   onClick={handleAddPhoto}
                   disabled={
-                    (uploadMethod === 'url' && !newPhotoUrl.trim()) ||
-                    (uploadMethod === 'file' && !selectedFile)
+                    isUploading ||
+                    (uploadMethod === "url" && !newPhotoUrl.trim()) ||
+                    (uploadMethod === "file" && !selectedFile)
                   }
                   className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 active:bg-blue-800 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors duration-200 text-sm sm:text-base touch-manipulation"
                 >
-                  Add Photo
+                  {isUploading ? "Uploading..." : "Add Photo"}
                 </button>
               </div>
             </div>
           </div>
+          {isUploading && (
+            <div className="fixed inset-0 flex items-center justify-center z-50">
+              <div className="bg-black/40 absolute inset-0" />
+              <div className="bg-white rounded-lg p-4 shadow-lg z-10 flex items-center space-x-3">
+                <div className="w-4 h-4 border-2 border-gray-400 border-t-transparent rounded-full animate-spin" />
+                <div>Uploading...</div>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>

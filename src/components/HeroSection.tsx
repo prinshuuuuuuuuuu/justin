@@ -1,5 +1,5 @@
 import React from 'react';
-import { Camera, Grid3X3, Users, Award } from 'lucide-react';
+import { Grid3X3, Users, Award } from 'lucide-react';
 
 const HeroSection: React.FC = () => {
   const stats = [
@@ -33,7 +33,7 @@ const HeroSection: React.FC = () => {
         </p>
 
         <div className="grid grid-cols-2 sm:flex sm:flex-wrap justify-center gap-3 sm:gap-4 md:gap-6 lg:gap-8 mt-8 sm:mt-12">
-          {stats.map((stat, index) => (
+          {stats.map((stat) => (
             <div key={stat.label} className="text-center group">
               <div className="bg-white/10 backdrop-blur-sm rounded-xl p-3 sm:p-4 md:p-6 transition-all duration-300 group-hover:bg-white/20 min-w-0">
                 <stat.icon className="h-6 w-6 sm:h-7 sm:w-7 md:h-8 md:w-8 text-blue-400 mx-auto mb-1 sm:mb-2" />

@@ -1,7 +1,8 @@
-import { Theme } from '../types';
+import { Theme, Photo } from '../types';
 
 const STORAGE_KEY = 'photostudio_themes';
 
+// Legacy localStorage functions - now used as fallback when Firebase is unavailable
 export const saveThemesToStorage = (themes: Theme[]): void => {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(themes));
@@ -16,10 +17,10 @@ export const loadThemesFromStorage = (): Theme[] | null => {
     if (stored) {
       const themes = JSON.parse(stored);
       // Convert date strings back to Date objects
-      return themes.map((theme: any) => ({
-        ...theme,
-        createdAt: new Date(theme.createdAt),
-        photos: theme.photos.map((photo: any) => ({
+      return themes.map((theme: unknown) => ({
+        ...theme as Theme,
+        createdAt: new Date((theme as Theme).createdAt),
+        photos: (theme as Theme).photos.map((photo: Photo) => ({
           ...photo,
           createdAt: new Date(photo.createdAt)
         }))

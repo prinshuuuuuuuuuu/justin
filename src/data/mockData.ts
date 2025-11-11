@@ -112,8 +112,8 @@ export const mockThemes: Theme[] = [
 ];
 
 export const contactInfo: ContactInfo = {
-  email: 'hello@photostudio.com',
-  phone: '+1 (555) 123-4567',
+  email: 'justinphotography46@gmail.com',
+  phone: '+91 9909970446',
   instagram: '@justin_kidzography',
   instagramUrl: 'https://www.instagram.com/justin_kidzography?igsh=MWwyemdkbjlyczlyMg=='
 };

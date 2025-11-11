@@ -14,7 +14,7 @@ const HeroSection: React.FC = () => {
       {/* Background */}
       <div className="absolute inset-0">
         <img
-          src="/public/ubho1.jpg"
+          src="/ubho1.jpg"
           alt="Photography background"
           className="w-full h-full object-cover object-center"
         />
